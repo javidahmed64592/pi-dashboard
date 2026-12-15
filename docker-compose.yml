@@ -5,8 +5,6 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: pi-dashboard
-    ports:
-      - "${PORT:-8000}:${PORT:-8000}"
     environment:
       - HOST=${HOST:-0.0.0.0}
       - PORT=${PORT:-8000}
@@ -21,4 +19,10 @@ services:
       - /:/host:ro
       # Mount Docker socket for container management
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - authnet
     restart: unless-stopped
+
+networks:
+  authnet:
+    external: true
