@@ -71,6 +71,7 @@ uv run -m ty check .             # Type checking
 uv run -m ruff check .           # Linting
 
 # Docker Development
+export COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml  # Publish on 127.0.0.1, no authnet needed
 docker compose up --build -d     # Build + start all services
 docker compose logs -f python-template-server  # View logs
 docker compose down              # Stop and remove containers
@@ -160,7 +161,8 @@ All PRs must pass:
 - `logging_setup.py` - Logging configuration (executed on import)
 - `models.py` - All Pydantic models (config + responses)
 - `constants.py` - Project constants, logging config
-- `docker-compose.yml` - Container stack
+- `docker-compose.yml` - Container stack (no published ports, joins the external `authnet` network)
+- `docker-compose.dev.yml` - Local development and CI override (publishes the port on `127.0.0.1`)
 
 ### Configuration Files
 
