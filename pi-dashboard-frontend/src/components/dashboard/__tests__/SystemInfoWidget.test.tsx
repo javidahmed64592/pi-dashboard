@@ -122,9 +122,6 @@ describe("SystemInfoWidget", () => {
 
     // Check for rounded corners
     expect(card).toHaveClass("rounded-lg");
-
-    // Check for shadow effect
-    expect(card).toHaveClass("shadow-neon");
   });
 
   it("uses monospace font for all text", () => {

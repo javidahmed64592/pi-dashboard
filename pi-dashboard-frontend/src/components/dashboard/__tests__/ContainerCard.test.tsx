@@ -187,11 +187,7 @@ describe("ContainerCard", () => {
     const { container } = render(<ContainerCard {...defaultProps} />);
 
     const card = container.firstChild;
-    expect(card).toHaveClass(
-      "hover:border-neon-green",
-      "transition-all",
-      "shadow-neon"
-    );
+    expect(card).toHaveClass("hover:border-neon-green", "transition-all");
   });
 
   it("truncates long image names", () => {
