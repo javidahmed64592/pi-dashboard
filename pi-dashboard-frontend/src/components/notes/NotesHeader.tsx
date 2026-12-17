@@ -21,7 +21,7 @@ export default function NotesHeader({
 }: NotesHeaderProps) {
   return (
     <div className="mb-4 pb-4 border-b border-terminal-border">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-3">
           <h2 className="text-lg font-bold text-neon-green font-mono">NOTES</h2>
           <button
@@ -47,12 +47,12 @@ export default function NotesHeader({
         </div>
 
         {/* Sort Controls */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex min-w-0 items-center gap-2 text-xs">
           <span className="text-text-muted font-mono">Sort:</span>
           <select
             value={sortBy}
             onChange={e => setSortBy(e.target.value as SortCategory)}
-            className="bg-background-tertiary border border-terminal-border rounded px-2 py-1 text-text-secondary font-mono focus:outline-none focus:border-neon-green cursor-pointer"
+            className="min-w-0 bg-background-tertiary border border-terminal-border rounded px-2 py-1 text-text-secondary font-mono focus:outline-none focus:border-neon-green cursor-pointer"
           >
             <option value="updated">Date Updated</option>
             <option value="created">Date Created</option>

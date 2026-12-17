@@ -1,6 +1,3 @@
-# Static
-static/
-
 # Python
 __pycache__/
 *.py[cod]
@@ -60,8 +57,9 @@ docker-compose.dev.yml
 tests/
 
 # Frontend build artifacts
-pi-dashboard-frontend/node_modules/
 pi-dashboard-frontend/.next/
+pi-dashboard-frontend/coverage/
+pi-dashboard-frontend/node_modules/
 pi-dashboard-frontend/out/
 
 # Static files (built in Docker)

@@ -9,6 +9,9 @@ from pi_dashboard.models import DockerContainer
 
 logger = logging.getLogger(__name__)
 
+COMPOSE_IMAGE_LABEL = "com.docker.compose.image"
+OLD_CONTAINER_SUFFIX = "-old"
+
 
 class DockerContainerHandler:
     """Handler for Docker container operations."""
@@ -43,6 +46,57 @@ class DockerContainerHandler:
                     return str(host_port)
 
         return None
+
+    @staticmethod
+    def _get_config_for_update(attrs: dict, image_name: str, image_config: dict, new_image_id: str) -> dict:
+        """Get the configuration for recreating a container with a new image.
+
+        Docker adds the image's own settings to a container's. Those are left out, so that the new image's are used.
+
+        :param dict attrs: The attributes of the container to recreate
+        :param str image_name: The name of the image
+        :param dict image_config: The configuration of the image that the container was created from
+        :param str new_image_id: The ID of the image to use instead
+        :return dict: The configuration to create the new container with
+        """
+        config = dict(attrs["Config"])
+        short_id = attrs["Id"][:12]
+
+        # An entrypoint of the container's own replaces the image's command too, so its command has to be kept
+        own_entrypoint = config.get("Entrypoint") != image_config.get("Entrypoint")
+        for key, image_value in image_config.items():
+            if key not in config or (key == "Cmd" and own_entrypoint):
+                continue
+            value = config[key]
+            if value == image_value:
+                del config[key]
+            elif isinstance(value, dict) and isinstance(image_value, dict) and key != "Healthcheck":
+                config[key] = {k: v for k, v in value.items() if k not in image_value or image_value[k] != v}
+            elif key == "Env":
+                config[key] = [variable for variable in value if variable not in (image_value or [])]
+
+        # Docker names a container's host after its ID unless it's given a name
+        if config.get("Hostname") == short_id:
+            del config["Hostname"]
+
+        # Docker Compose recreates a container whose image isn't the one in this label
+        if COMPOSE_IMAGE_LABEL in (config.get("Labels") or {}):
+            config["Labels"][COMPOSE_IMAGE_LABEL] = new_image_id
+
+        endpoints = {
+            name: {
+                "Aliases": [alias for alias in network.get("Aliases") or [] if alias != short_id],
+                "IPAMConfig": network.get("IPAMConfig"),
+                "Links": network.get("Links"),
+                "DriverOpts": network.get("DriverOpts"),
+            }
+            for name, network in attrs["NetworkSettings"]["Networks"].items()
+        }
+        return config | {
+            "Image": image_name,
+            "HostConfig": attrs["HostConfig"],
+            "NetworkingConfig": {"EndpointsConfig": endpoints},
+        }
 
     def _check_docker_available(self) -> None:
         """Check if Docker daemon is available.
@@ -141,42 +195,44 @@ class DockerContainerHandler:
         container = self.client.containers.get(container_id)  # ty:ignore[missing-union-attribute]
         container_name = container.name
 
-        # Get image information
-        image_tags = container.image.tags
-        if not image_tags:
-            msg = f"Container {container_name} has an image with no tags; cannot update."
-            logger.error(msg)
-            raise APIError(msg)
-
-        image_name = image_tags[0]
-
-        # Get container configuration
-        config = container.attrs["Config"]
-        host_config = container.attrs["HostConfig"]
+        # The image's own tags can't be used if there is a name, as they move to the new image once it's pulled
+        old_image = container.image
+        image_name = container.attrs["Config"]["Image"]
+        if image_name.startswith("sha256:"):
+            if not old_image.tags:
+                msg = f"Container {container_name} has an image with no tags; cannot update."
+                logger.error(msg)
+                raise APIError(msg)
+            image_name = old_image.tags[0]
 
         logger.info("Pulling latest image: %s", image_name)
-        self.client.images.pull(image_name)  # ty:ignore[missing-union-attribute]
-
-        # Stop and remove old container
-        logger.info("Stopping and removing container: %s", container_name)
-        container.stop(timeout=timeout)
-        container.remove()
-
-        logger.info("Creating new container with updated image: %s", container_name)
-
-        # Create new container with same configuration
-        new_container = self.client.containers.run(  # ty:ignore[missing-union-attribute]
-            image=image_name,
-            name=container_name,
-            ports=host_config.get("PortBindings"),
-            volumes=host_config.get("Binds"),
-            environment=config.get("Env"),
-            network_mode=host_config.get("NetworkMode"),
-            restart_policy=host_config.get("RestartPolicy"),
-            detach=True,
+        new_image = self.client.images.pull(image_name)  # ty:ignore[missing-union-attribute]
+        config = self._get_config_for_update(
+            container.attrs, image_name, old_image.attrs.get("Config") or {}, new_image.id
         )
 
-        logger.info("Container updated successfully: %s (%s)", container_name, new_container.short_id)
+        # Keep the old container until the new one has started, so that a failed update can be undone
+        logger.info("Stopping container: %s", container_name)
+        container.stop(timeout=timeout)
+        container.rename(f"{container_name}{OLD_CONTAINER_SUFFIX}")
+
+        logger.info("Creating new container with updated image: %s", container_name)
+        api = self.client.api  # ty:ignore[missing-union-attribute]
+        new_container_id = None
+        try:
+            new_container_id = api.create_container_from_config(config, name=container_name)["Id"]
+            api.start(new_container_id)
+        except APIError:
+            logger.exception("Failed to update container, restoring the old one: %s", container_name)
+            if new_container_id:
+                api.remove_container(new_container_id, force=True)
+            container.rename(container_name)
+            container.start()
+            raise
+
+        container.remove()
+        new_container = self.client.containers.get(new_container_id)  # ty:ignore[missing-union-attribute]
+        logger.info("Successfully updated container: %s", container_name)
         return container_name, new_container.short_id
 
     def get_container_logs(self, container_id: str, lines: int) -> list[str]:
