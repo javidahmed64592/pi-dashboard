@@ -82,7 +82,7 @@ export default function LogsPanel({ source }: LogsPanelProps) {
   };
 
   return (
-    <div className="bg-background-secondary border border-border rounded-lg shadow-neon flex flex-col h-full min-h-64">
+    <div className="bg-background-secondary border border-border rounded-lg flex flex-col h-full min-h-64">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
         <h2 className="text-sm font-bold text-neon-green font-mono tracking-widest uppercase truncate min-w-0">

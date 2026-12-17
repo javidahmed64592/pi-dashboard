@@ -214,7 +214,7 @@ export default function NotesPage() {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full">
       {/* Notes List - Left Side */}
       <div className="lg:col-span-3 min-h-0 flex flex-col">
-        <div className="bg-background-secondary border border-border rounded-lg p-4 shadow-neon h-full flex flex-col">
+        <div className="bg-background-secondary border border-border rounded-lg p-4 h-full flex flex-col">
           <NotesHeader
             onCreateNew={createNewNote}
             sortBy={sortBy}
@@ -236,7 +236,7 @@ export default function NotesPage() {
 
       {/* Note Editor - Right Side */}
       <div className="lg:col-span-9 min-h-0 flex flex-col">
-        <div className="bg-background-secondary border border-border rounded-lg p-4 shadow-neon h-full flex flex-col">
+        <div className="bg-background-secondary border border-border rounded-lg p-4 h-full flex flex-col">
           <NoteEditor
             note={selectedNote}
             onTitleChange={handleTitleChange}

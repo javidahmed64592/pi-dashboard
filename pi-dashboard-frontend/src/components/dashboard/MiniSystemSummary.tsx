@@ -56,7 +56,7 @@ export default function MiniSystemSummary() {
   const { currentMetrics, systemInfo } = useSystem();
 
   return (
-    <div className="bg-background-secondary border border-border rounded-lg p-4 shadow-neon">
+    <div className="bg-background-secondary border border-border rounded-lg p-4">
       <h2 className="text-lg font-bold text-neon-green font-mono mb-4">
         SYSTEM SUMMARY
       </h2>

@@ -30,7 +30,7 @@ export default function ContainerCard({
 
   return (
     <div
-      className={`bg-background-secondary border rounded-lg p-4 shadow-neon transition-all relative ${
+      className={`bg-background-secondary border rounded-lg p-4 transition-all relative ${
         isLoading
           ? "border-neon-blue animate-pulse"
           : "border-border hover:border-neon-green"

@@ -151,7 +151,7 @@ export default function ContainerWidget({ onViewLogs }: ContainerWidgetProps) {
   };
 
   return (
-    <div className="bg-background-secondary border border-border rounded-lg p-4 shadow-neon h-full flex flex-col">
+    <div className="bg-background-secondary border border-border rounded-lg p-4 h-full flex flex-col">
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-bold text-neon-green font-mono">
           CONTAINERS

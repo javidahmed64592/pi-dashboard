@@ -52,4 +52,5 @@ docker compose down
 - Docstrings on everything, with `:param type name:` fields. Type hints everywhere.
 - Endpoints return a subclass of `BaseResponse` (`message` and `timestamp`) and are registered with `add_route(..., limited=True)`. Errors are raised as `HTTPException`.
 - Keep `src/lib/types.ts` in step with `models.py`.
+- The neon terminal theme in `src/app/globals.css` is the same file in `python-steganographer` and `cloud-server`. Change it in all of them.
 - The version must match in `pyproject.toml`, `uv.lock` and the frontend's `package.json`. Merging a new version to `main` publishes a release and a Docker image.
