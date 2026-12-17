@@ -42,7 +42,9 @@ export default function SystemPage() {
   // Format timestamp for chart
   const formatTime = (timestamp: number): string => {
     const date = new Date(timestamp * 1000);
-    return date.toLocaleTimeString("en-US", {
+    return date.toLocaleString("en-US", {
+      // The time alone isn't enough when the graph covers more than a day
+      ...(selectedRange > 86400 && { month: "short", day: "numeric" }),
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -73,7 +75,13 @@ export default function SystemPage() {
       return { data: [], gaps: [] };
     }
 
-    const MIN_GAP_DURATION = 300; // 5 minutes in seconds
+    // The server leaves out points for long time ranges, so compare gaps with the usual distance between points
+    const distances = points
+      .slice(1)
+      .map((point, i) => point.timestamp - points[i]!.timestamp)
+      .sort((a, b) => a - b);
+    const usualDistance = distances[Math.floor(distances.length / 2)] ?? 0;
+    const minGapDuration = Math.max(300, usualDistance * 2); // At least 5 minutes
     const gaps: DataGap[] = [];
     const data: ChartData[] = [];
 
@@ -86,7 +94,7 @@ export default function SystemPage() {
 
     // Check for initial gap (server wasn't running at start of the selected range)
     const firstTimestamp = points[0]!.timestamp;
-    if (firstTimestamp - startTime >= MIN_GAP_DURATION) {
+    if (firstTimestamp - startTime >= minGapDuration) {
       gaps.push({ start: startTime, end: firstTimestamp });
     }
 
@@ -97,7 +105,7 @@ export default function SystemPage() {
       if (i > 0) {
         const prev = points[i - 1]!;
         const gapDuration = current.timestamp - prev.timestamp;
-        if (gapDuration >= MIN_GAP_DURATION) {
+        if (gapDuration >= minGapDuration) {
           // Insert a null to break the drawn line at the gap boundary
           data.push({
             timestamp: formatTime(prev.timestamp + 1),

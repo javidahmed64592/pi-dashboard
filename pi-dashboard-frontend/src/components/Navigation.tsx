@@ -2,35 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import HealthIndicator from "@/components/HealthIndicator";
-import { useSystem } from "@/contexts/SystemContext";
 import { getAuthEnabled } from "@/lib/api";
+import { site } from "@/lib/site";
 
-const Navigation = () => {
+interface NavigationProps {
+  /** Shown after the site's name, such as the name of the computer. */
+  titleSuffix?: ReactNode;
+}
+
+const Navigation = ({ titleSuffix }: NavigationProps) => {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [authEnabled, setAuthEnabled] = useState(false);
-  const { systemInfo } = useSystem();
 
-  const navItems = [
-    {
-      name: "Dashboard",
-      href: "/dashboard",
-      active: pathname === "/dashboard/",
-    },
-    {
-      name: "System",
-      href: "/system",
-      active: pathname === "/system/",
-    },
-    {
-      name: "Notes",
-      href: "/notes",
-      active: pathname === "/notes/",
-    },
-  ];
+  const currentPage = (pathname || "").replace(/\/$/, "") || "/";
+  const navItems = site.navItems.map((item, index) => ({
+    ...item,
+    isActive: currentPage === item.href || (index === 0 && currentPage === "/"),
+  }));
 
   useEffect(() => {
     const checkAuthEnabled = async () => {
@@ -71,23 +63,10 @@ const Navigation = () => {
           {/* Logo */}
           <div className="flex items-center space-x-4">
             <Link href="/" className="flex items-center space-x-3">
-              {/* <Image
-                src="/logo.svg"
-                alt="Pi Dashboard Logo"
-                width={32}
-                height={32}
-                className="neon-glow"
-                priority
-              /> */}
               <div className="flex flex-col">
                 <div className="nav-logo-text text-xl font-bold text-text-primary sm:text-xl">
-                  Pi Dashboard
-                  {systemInfo && (
-                    <span className="text-neon-green">
-                      {" "}
-                      - {systemInfo.hostname}
-                    </span>
-                  )}
+                  {site.name}
+                  {titleSuffix}
                 </div>
               </div>
             </Link>
@@ -97,11 +76,6 @@ const Navigation = () => {
           {/* Desktop Navigation Links */}
           <div className="hidden lg:flex flex-1 justify-end items-center space-x-1">
             {navItems.map(item => {
-              const normalized = (pathname || "").replace(/\/$/, "") || "/";
-              const isActive =
-                normalized === item.href ||
-                (item.href === "/dashboard" && normalized === "/");
-
               return (
                 <Link
                   key={item.name}
@@ -109,7 +83,7 @@ const Navigation = () => {
                   className={`
                     rounded-md px-4 py-2 text-sm font-medium transition-all duration-200
                     ${
-                      isActive
+                      item.isActive
                         ? "font-bold text-border-accent"
                         : "text-text-secondary hover:bg-background-tertiary hover:text-text-primary"
                     }
@@ -122,7 +96,7 @@ const Navigation = () => {
             {authEnabled && (
               <button
                 onClick={handleLogout}
-                className="rounded-md px-4 py-2 text-sm font-medium text-text-secondary hover:bg-background-tertiary hover:text-text-primary transition-all duration-200"
+                className="ml-4 rounded-md px-4 py-2 text-sm font-medium text-neon-red transition-all duration-200 hover:bg-background-tertiary"
               >
                 Logout
               </button>
@@ -134,7 +108,7 @@ const Navigation = () => {
             <button
               onClick={toggleMenu}
               className="inline-flex items-center justify-center rounded-md p-2 text-text-secondary focus:outline-none focus:ring-2 focus:ring-inset focus:ring-border-accent hover:bg-background-tertiary hover:text-text-primary"
-              aria-expanded="false"
+              aria-expanded={isMenuOpen}
             >
               <span className="sr-only">Open main menu</span>
               {/* Hamburger icon */}
@@ -177,11 +151,6 @@ const Navigation = () => {
         <div className={`lg:hidden ${isMenuOpen ? "block" : "hidden"}`}>
           <div className="mt-2 space-y-1 border-t border-terminal-border px-2 pb-3 pt-2 sm:px-3">
             {navItems.map(item => {
-              const normalized = (pathname || "").replace(/\/$/, "") || "/";
-              const isActive =
-                normalized === item.href ||
-                (item.href === "/dashboard" && normalized === "/");
-
               return (
                 <Link
                   key={item.name}
@@ -190,7 +159,7 @@ const Navigation = () => {
                   className={`
                     block rounded-md px-3 py-2 text-base font-medium transition-all duration-200
                     ${
-                      isActive
+                      item.isActive
                         ? "bg-background-tertiary font-bold text-border-accent"
                         : "text-text-secondary hover:bg-background-tertiary hover:text-text-primary"
                     }
@@ -202,8 +171,11 @@ const Navigation = () => {
             })}
             {authEnabled && (
               <button
-                onClick={handleLogout}
-                className="block w-full text-left rounded-md px-3 py-2 text-base font-medium text-text-secondary hover:bg-background-tertiary hover:text-text-primary transition-all duration-200"
+                onClick={() => {
+                  closeMenu();
+                  handleLogout();
+                }}
+                className="block w-full rounded-md px-3 py-2 text-left text-base font-medium text-neon-red transition-all duration-200 hover:bg-background-tertiary"
               >
                 Logout
               </button>

@@ -170,6 +170,14 @@ def mock_container() -> MagicMock:
     mock_image = MagicMock()
     mock_image.tags = ["test/image:latest"]
     mock_image.id = "sha256:abcdef123456"
+    mock_image.attrs = {
+        "Config": {
+            "Env": ["PATH=/bin", "VERSION=1"],
+            "Entrypoint": ["/entrypoint.sh"],
+            "Cmd": ["serve"],
+            "Labels": {"image.version": "1"},
+        }
+    }
     container.image = mock_image
 
     # Mock logs
@@ -177,15 +185,29 @@ def mock_container() -> MagicMock:
 
     # Mock attrs
     container.attrs = {
+        "Id": "0123456789abcdef",
         "Created": "2024-01-01T00:00:00.000000000Z",
         "Config": {
-            "Env": ["ENV_VAR=value"],
+            "Image": "test/image:latest",
+            "Hostname": "0123456789ab",
+            "Env": ["ENV_VAR=value", "PATH=/bin", "VERSION=1"],
+            "Entrypoint": ["/entrypoint.sh"],
+            "Cmd": ["serve"],
+            "Labels": {
+                "image.version": "1",
+                "com.docker.compose.project": "test-project",
+                "com.docker.compose.image": "sha256:abcdef123456",
+            },
+            "Healthcheck": {"Test": ["CMD", "true"]},
         },
         "HostConfig": {
             "PortBindings": {"443/tcp": [{"HostPort": "443"}]},
             "Binds": ["/data:/app/data"],
             "NetworkMode": "bridge",
             "RestartPolicy": {"Name": "unless-stopped"},
+        },
+        "NetworkSettings": {
+            "Networks": {"authnet": {"Aliases": ["test-service", "0123456789ab"], "IPAMConfig": None}},
         },
     }
 
@@ -198,13 +220,16 @@ def mock_docker_client(mock_container: MagicMock) -> MagicMock:
     client = MagicMock()
     client.ping.return_value = True
     client.containers.list.return_value = [mock_container]
-    client.containers.get.return_value = mock_container
 
-    # Mock the containers.run() method to return a container with proper short_id
+    # Mock creating a container to replace the existing one
     new_container = MagicMock()
     new_container.short_id = "new_container_short_id"
     new_container.name = "test-container"
-    client.containers.run.return_value = new_container
+    client.images.pull.return_value.id = "sha256:fedcba654321"
+    client.api.create_container_from_config.return_value = {"Id": "new_container_id"}
+    client.containers.get.side_effect = lambda container_id: (
+        new_container if container_id == "new_container_id" else mock_container
+    )
 
     return client
 

@@ -221,7 +221,7 @@ describe("MiniSystemSummary", () => {
     });
   });
 
-  it("uses grid layout with 4 columns", () => {
+  it("shows the circles in one row if there's room, and in two if not", () => {
     mockUseSystem.mockReturnValue({
       systemInfo: mockSystemInfo,
       currentMetrics: mockCurrentMetrics,
@@ -233,8 +233,9 @@ describe("MiniSystemSummary", () => {
 
     const { container } = render(<MiniSystemSummary />);
 
-    const grid = container.querySelector(".grid-cols-4");
-    expect(grid).toBeInTheDocument();
+    const grid = container.querySelector(".grid");
+    expect(grid).toHaveClass("grid-cols-2", "@min-[22rem]:grid-cols-4");
+    expect(grid?.closest(".\\@container")).toBeInTheDocument();
   });
 
   it("handles missing system info gracefully", () => {
@@ -252,26 +253,5 @@ describe("MiniSystemSummary", () => {
     // Should show -- for total capacities when systemInfo is missing
     expect(screen.getByText("25.5%")).toBeInTheDocument();
     expect(screen.getByText("45.2°C")).toBeInTheDocument();
-  });
-
-  it("applies consistent text sizing", () => {
-    mockUseSystem.mockReturnValue({
-      systemInfo: mockSystemInfo,
-      currentMetrics: mockCurrentMetrics,
-      metricsHistory: null,
-      isLoading: false,
-      error: null,
-      refreshHistory: jest.fn(),
-    });
-
-    const { container } = render(<MiniSystemSummary />);
-
-    // Check for text-xs labels
-    const labels = container.querySelectorAll(".text-xs");
-    expect(labels.length).toBeGreaterThan(0);
-
-    // Check for text-2xl values
-    const values = container.querySelectorAll(".text-2xl");
-    expect(values.length).toBe(4);
   });
 });

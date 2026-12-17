@@ -119,17 +119,6 @@ export default function MetricsGraph({
     }
   };
 
-  // Format tick for x-axis (converts unix timestamp to time string)
-  const formatXAxisTick = (value: number): string => {
-    const date = new Date(value * 1000);
-    return date.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "UTC",
-    });
-  };
-
   // Compute evenly-spaced x-axis ticks across the full domain so labels
   // appear at regular intervals regardless of where data actually exists.
   const timestampNums = data.map(d => d.timestampNum);
@@ -141,6 +130,18 @@ export default function MetricsGraph({
           Math.round(domainMin + (i / 6) * (domainMax - domainMin))
         )
       : [domainMin];
+
+  // Format tick for x-axis (converts unix timestamp to time string)
+  const formatXAxisTick = (value: number): string => {
+    const date = new Date(value * 1000);
+    return date.toLocaleTimeString("en-US", {
+      ...(domainMax - domainMin > 86400 && { weekday: "short" }),
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "UTC",
+    });
+  };
 
   const thresholdLevel = getThresholdLevel();
   const thresholdColor = getThresholdColor(thresholdLevel);

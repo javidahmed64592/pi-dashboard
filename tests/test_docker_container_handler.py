@@ -149,7 +149,75 @@ class TestUpdateContainer:
         mock_docker_container_handler.client.images.pull.assert_called_once_with("test/image:latest")  # ty:ignore[missing-union-attribute]
         mock_container.stop.assert_called_once_with(timeout=10)
         mock_container.remove.assert_called_once()
-        mock_docker_container_handler.client.containers.run.assert_called_once()  # ty:ignore[missing-union-attribute]
+        mock_docker_container_handler.client.api.start.assert_called_once_with("new_container_id")  # ty:ignore[missing-union-attribute]
+
+    def test_update_container_keeps_its_configuration(
+        self, mock_docker_container_handler: DockerContainerHandler, mock_container: MagicMock
+    ) -> None:
+        """Test that a container keeps its own settings, and gets the rest from the new image."""
+        mock_docker_container_handler.update_container(container_id="abc123", timeout=10)
+
+        create = mock_docker_container_handler.client.api.create_container_from_config  # ty:ignore[missing-union-attribute]
+        create.assert_called_once()
+        assert create.call_args.kwargs == {"name": "test-container"}
+        config = create.call_args.args[0]
+        assert config["Image"] == "test/image:latest"
+        assert config["Env"] == ["ENV_VAR=value"]
+        assert config["Healthcheck"] == {"Test": ["CMD", "true"]}
+        assert config["HostConfig"] == mock_container.attrs["HostConfig"]
+        assert config["Labels"] == {
+            "com.docker.compose.project": "test-project",
+            "com.docker.compose.image": "sha256:fedcba654321",
+        }
+        assert config["NetworkingConfig"]["EndpointsConfig"]["authnet"]["Aliases"] == ["test-service"]
+        assert not {"Entrypoint", "Cmd", "Hostname"} & config.keys()
+
+    def test_update_container_keeps_the_command_of_its_own_entrypoint(
+        self, mock_docker_container_handler: DockerContainerHandler, mock_container: MagicMock
+    ) -> None:
+        """Test that the command is kept with an entrypoint, as Docker then ignores the image's command."""
+        mock_container.attrs["Config"]["Entrypoint"] = ["/own.sh"]
+        mock_docker_container_handler.update_container(container_id="abc123", timeout=10)
+
+        config = mock_docker_container_handler.client.api.create_container_from_config.call_args.args[0]  # ty:ignore[missing-union-attribute]
+        assert config["Entrypoint"] == ["/own.sh"]
+        assert config["Cmd"] == ["serve"]
+
+    def test_update_container_uses_the_image_tag_if_it_has_no_name(
+        self, mock_docker_container_handler: DockerContainerHandler, mock_container: MagicMock
+    ) -> None:
+        """Test updating a container that was created from an image ID."""
+        mock_container.attrs["Config"]["Image"] = "sha256:abcdef123456"
+        mock_docker_container_handler.update_container(container_id="abc123", timeout=10)
+        mock_docker_container_handler.client.images.pull.assert_called_once_with("test/image:latest")  # ty:ignore[missing-union-attribute]
+
+    def test_update_container_without_an_image_name(
+        self, mock_docker_container_handler: DockerContainerHandler, mock_container: MagicMock
+    ) -> None:
+        """Test that a container whose image has no name or tag is left alone."""
+        mock_container.attrs["Config"]["Image"] = "sha256:abcdef123456"
+        mock_container.image.tags = []
+        with pytest.raises(APIError, match="no tags"):
+            mock_docker_container_handler.update_container(container_id="abc123", timeout=10)
+        mock_container.stop.assert_not_called()
+
+    def test_update_container_restores_the_old_one_on_failure(
+        self, mock_docker_container_handler: DockerContainerHandler, mock_container: MagicMock
+    ) -> None:
+        """Test that the old container is started again if the new one doesn't start."""
+        api = mock_docker_container_handler.client.api  # ty:ignore[missing-union-attribute]
+        api.start.side_effect = APIError("port is already allocated")
+
+        with pytest.raises(APIError, match="port is already allocated"):
+            mock_docker_container_handler.update_container(container_id="abc123", timeout=10)
+
+        api.remove_container.assert_called_once_with("new_container_id", force=True)
+        assert [call.args[0] for call in mock_container.rename.call_args_list] == [
+            "test-container-old",
+            "test-container",
+        ]
+        mock_container.start.assert_called_once()
+        mock_container.remove.assert_not_called()
 
 
 class TestGetContainerLogs:

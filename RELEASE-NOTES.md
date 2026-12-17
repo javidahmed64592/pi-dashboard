@@ -1,6 +1,6 @@
 ## Pi Dashboard v{{VERSION}}
 
-**A FastAPI-based Raspberry Pi dashboard.**
+**System metrics, Docker containers and notes for a Raspberry Pi.**
 
 ### Quick Start
 

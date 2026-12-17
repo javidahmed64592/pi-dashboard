@@ -89,6 +89,25 @@ describe("TimeRangeSelector", () => {
 
     fireEvent.click(screen.getByText("24h"));
     expect(mockOnRangeChange).toHaveBeenCalledWith(86400);
+
+    fireEvent.click(screen.getByText("3d"));
+    expect(mockOnRangeChange).toHaveBeenCalledWith(259200);
+
+    fireEvent.click(screen.getByText("7d"));
+    expect(mockOnRangeChange).toHaveBeenCalledWith(604800);
+  });
+
+  it("tells screen readers which range is selected", () => {
+    render(
+      <TimeRangeSelector
+        selectedRange={604800}
+        onRangeChange={mockOnRangeChange}
+      />
+    );
+
+    expect(screen.getByRole("button", { pressed: true })).toHaveTextContent(
+      "7d"
+    );
   });
 
   it("applies correct styling classes to all buttons", () => {
@@ -149,6 +168,8 @@ describe("TimeRangeSelector", () => {
     expect(buttons[1]).toHaveTextContent("4h");
     expect(buttons[2]).toHaveTextContent("12h");
     expect(buttons[3]).toHaveTextContent("24h");
+    expect(buttons[4]).toHaveTextContent("3d");
+    expect(buttons[5]).toHaveTextContent("7d");
   });
 
   it("maintains button state after multiple clicks", () => {

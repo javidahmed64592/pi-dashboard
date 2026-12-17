@@ -28,19 +28,19 @@ function MetricCard({
 
   return (
     <div
-      className="relative bg-background-secondary rounded-full p-4 flex flex-col items-center justify-center aspect-square border-2 shadow-neon transition-all hover:scale-105"
+      className="relative bg-background-secondary rounded-full p-1 @lg:p-4 flex flex-col items-center justify-center aspect-square border-2 shadow-neon transition-all hover:scale-105"
       style={{ borderColor, boxShadow: `0 0 20px ${borderColor}40` }}
     >
-      <div className="text-xs font-bold text-text-muted font-mono mb-1 uppercase tracking-wider text-center">
+      <div className="text-[10px] @lg:text-xs font-bold text-text-muted font-mono mb-1 uppercase @lg:tracking-wider text-center">
         {label}
       </div>
       <div
-        className="text-2xl font-extrabold font-mono leading-none text-center"
+        className="text-base @lg:text-2xl font-extrabold font-mono leading-none text-center"
         style={{ color: borderColor }}
       >
         {value !== undefined ? `${value.toFixed(1)}${unit}` : "--"}
       </div>
-      <div className="text-xs text-text-muted font-mono mt-1 h-3 text-center">
+      <div className="text-[10px] @lg:text-xs text-text-muted font-mono mt-1 h-3 text-center">
         {total !== undefined && (
           <>
             ({total.toFixed(1)}
@@ -56,11 +56,11 @@ export default function MiniSystemSummary() {
   const { currentMetrics, systemInfo } = useSystem();
 
   return (
-    <div className="bg-background-secondary border border-border rounded-lg p-4">
+    <div className="@container bg-background-secondary border border-border rounded-lg p-4">
       <h2 className="text-lg font-bold text-neon-green font-mono mb-4">
         SYSTEM SUMMARY
       </h2>
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 @min-[22rem]:grid-cols-4 gap-3">
         <MetricCard
           label="CPU"
           value={currentMetrics?.cpu_usage}
