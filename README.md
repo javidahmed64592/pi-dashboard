@@ -19,8 +19,8 @@ A dashboard for a Raspberry Pi: system metrics, Docker containers and notes in o
 - [Quick Start](#quick-start)
   - [Installation](#installation)
   - [Configuration](#configuration)
-  - [Network Access](#network-access)
   - [Managing the Container](#managing-the-container)
+- [Running Behind rocket-auth-server](#running-behind-rocket-auth-server)
 - [Your Data](#your-data)
 - [Access to the Host](#access-to-the-host)
 - [API](#api)
@@ -56,14 +56,6 @@ Rename `.env.example` to `.env` and edit it to configure the server.
 | `PORT` | Port to listen on (default: `8000`) |
 | `NGINX_PROXY_URL` | Public address of the site, such as `https://dashboard.example.com`. Requests that don't come through nginx are redirected there. |
 
-### Network Access
-
-There is no login in the app itself. The container publishes no ports, so it can only be reached through the [rocket-auth-server](https://github.com/javidahmed64592/rocket-auth-server) nginx proxy, which asks for a login first.
-
-Both join the `authnet` Docker network, which rocket-auth-server creates, so start that one first. Then follow [its steps for adding a site](https://github.com/javidahmed64592/rocket-auth-server#adding-a-new-protected-site). nginx reaches this app at `http://pi-dashboard:<PORT>`.
-
-To try the app on your own computer without the proxy, see [Development](#development).
-
 ### Managing the Container
 
 ```sh
@@ -79,6 +71,18 @@ docker compose pull && docker compose up -d
 # View the logs
 docker compose logs -f pi-dashboard
 ```
+
+## Running Behind rocket-auth-server
+
+[rocket-auth-server](https://github.com/javidahmed64592/rocket-auth-server) puts one login in front of every site on the home network. There is no login in the app itself, so it must only be reachable through that nginx. The container publishes no ports, and joins the `authnet` Docker network, which rocket-auth-server creates, so start that one first.
+
+Then follow its [guide to adding a protected site](https://github.com/javidahmed64592/rocket-auth-server#adding-a-new-protected-site), with:
+
+| Subdomain | Container | Port |
+| --- | --- | --- |
+| `dashboard` | `pi-dashboard` | `PORT` in `.env`, `8000` by default |
+
+To try the app on your own computer without the proxy, see [Development](#development).
 
 ## Your Data
 
