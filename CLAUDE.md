@@ -19,7 +19,7 @@ The server extends `TemplateServer` from [python-template-server](https://github
 ## Rules That Are Easy to Break
 
 - **There is no login in this app.** nginx checks it through rocket-auth-server, so the container publishes no ports and joins the external `authnet` network. Anyone who can reach the port directly has full access, so never publish it beyond `127.0.0.1`.
-- **`NGINX_PROXY_URL`:** when it's set, requests without an `X-Forwarded-Proto` header are redirected to that URL, apart from ones from `127.0.0.1`. Leave it empty for local development.
+- **`NGINX_PROXY_URL`:** only makes the page show a log out button, which needs rocket-auth-server. Leave it empty for local development.
 - **The container has a lot of access:** it mounts the host's disk read-only at `/host` and the Docker socket. Through the socket, this app can control every container on the Pi.
 - **Host paths:** read host files with `get_host_path()`, which adds `HOST_ROOT`. It's `/` by default and `/host` in the Docker image, so metrics fail in a container that doesn't mount the disk there.
 - **Updating a container** pulls its image and recreates it with its own settings, including Docker Compose's labels. Docker's API mixes those with the old image's settings, so leave out whatever matches the old image, or the new image's settings are never used. The old container is kept until the new one has started.
